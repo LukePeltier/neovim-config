@@ -7,6 +7,7 @@ require('luke.treesitter').setup {
     'bash',
     'c',
     'diff',
+    'gdscript',
     'html',
     'javascript',
     'jsdoc',

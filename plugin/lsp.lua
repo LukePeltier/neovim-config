@@ -71,7 +71,6 @@ require('mason-tool-installer').setup {
   ensure_installed = {
     'alejandra',
     'bash-language-server',
-    'beautysh',
     'clang-format',
     'clangd',
     'cmake-language-server',
@@ -85,7 +84,6 @@ require('mason-tool-installer').setup {
     'json-lsp',
     'lua-language-server',
     'marksman',
-    'ocamlformat',
     'perlnavigator',
     'phpactor',
     'phpcs',
@@ -203,7 +201,28 @@ vim.lsp.config('svelte', {
   end,
 })
 
+-- GDScript (Godot LSP). The Godot language server runs inside the Godot
+-- editor (must be open) and speaks LSP over TCP on port 6005; we bridge
+-- Neovim's stdio LSP to it with OpenBSD netcat (`nc -N`). Not a mason
+-- package -- there is nothing to install. Enable only when a Godot project
+-- is detected so we don't try to connect on unrelated buffers.
+vim.lsp.config('gdscript', {
+  cmd = { 'nc', 'localhost', '6005', '-N' },
+  root_dir = function(bufnr, on_dir)
+    local fname = vim.api.nvim_buf_get_name(bufnr)
+    local root = vim.fs.root(fname, { 'project.godot', '.git' })
+    if root then
+      on_dir(root)
+    end
+  end,
+})
+
 require('mason-lspconfig').setup {}
+
+-- Enable gdscript manually (the Godot LSP server isn't managed by mason,
+-- so mason-lspconfig won't auto-enable it). Only attaches inside Godot
+-- projects thanks to root_dir above.
+vim.lsp.enable 'gdscript'
 
 -- lazydev (Lua LSP enhancement)
 require('lazydev').setup {
