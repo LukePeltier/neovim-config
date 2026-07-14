@@ -51,9 +51,10 @@ def token():
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={
-        "User-Agent": UA, "Accept": "application/json",
-        "Authorization": f"Bearer {token()}"})
+    headers = {"User-Agent": UA, "Accept": "application/json"}
+    if "github.com" in url:  # don't send the GitHub token to other forges
+        headers["Authorization"] = f"Bearer {token()}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
@@ -101,6 +102,19 @@ def resolve_branch(owner, repo, branch):
     return json.loads(get(url))["commit"]["sha"]
 
 
+# Plugins whose lock source lives on a forge the box can't reach; force them to
+# a GitHub mirror so the box can fetch via raw.githubusercontent.com. Value is
+# an "owner/repo" on GitHub; we pin its default-branch HEAD.
+GITHUB_OVERRIDES = {
+    "leap.nvim": "ggandor/leap.nvim",  # primary src is codeberg.org/andyg/leap.nvim
+}
+
+
+def resolve_default(owner, repo):
+    d = json.loads(get(f"https://api.github.com/repos/{owner}/{repo}"))
+    return resolve_branch(owner, repo, d["default_branch"])
+
+
 def main():
     lock = json.load(open("nvim-pack-lock.json"))["plugins"]
     manifest = {"config": {}, "plugins": {}}
@@ -119,8 +133,14 @@ def main():
     total = 0
     for name in sorted(lock):
         spec = lock[name]
-        host, owner, repo = parse_src(spec["src"])
-        rev = spec["rev"]
+        if name in GITHUB_OVERRIDES:
+            gh = GITHUB_OVERRIDES[name]
+            owner, repo = gh.split("/")
+            host = "github.com"
+            src, rev = f"https://github.com/{gh}", resolve_default(owner, repo)
+        else:
+            host, owner, repo = parse_src(spec["src"])
+            src, rev = spec["src"], spec["rev"]
         try:
             files = [e["path"] for e in tree_for(host, owner, repo, rev)
                      if e.get("type") == "blob"
@@ -129,7 +149,7 @@ def main():
         except Exception as e:
             print(f"  ! {name}: {e}", file=sys.stderr)
             files = []
-        manifest["plugins"][name] = {"src": spec["src"], "rev": rev, "files": files}
+        manifest["plugins"][name] = {"src": src, "rev": rev, "files": files}
         total += len(files)
         print(f"  {name}: {len(files)} files")
 
