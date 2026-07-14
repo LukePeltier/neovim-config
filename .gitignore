@@ -6,3 +6,7 @@ nvim
 spell/
 lazy-lock.json
 .aider*
+
+# offline plugin fetcher artifacts
+__pycache__/
+.fetch-cache/

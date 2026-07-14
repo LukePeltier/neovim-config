@@ -3,32 +3,9 @@ require('luke.treesitter').setup {
   indent = { enable = true },
   highlight = { enable = true },
   folds = { enable = true },
-  ensure_installed = {
-    'bash',
-    'c',
-    'diff',
-    'gdscript',
-    'html',
-    'javascript',
-    'jsdoc',
-    'json',
-    'lua',
-    'luadoc',
-    'luap',
-    'markdown',
-    'markdown_inline',
-    'printf',
-    'python',
-    'query',
-    'regex',
-    'toml',
-    'tsx',
-    'typescript',
-    'vim',
-    'vimdoc',
-    'xml',
-    'yaml',
-  },
+  -- No compiler on this host, so parsers can't be built. Rely on Neovim's
+  -- builtin parsers (lua, vim, vimdoc, query, c, markdown, markdown_inline).
+  ensure_installed = {},
 }
 
 -- Treesitter textobjects

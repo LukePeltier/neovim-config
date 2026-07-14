@@ -62,45 +62,13 @@ require('blink.cmp').setup {
       },
     },
   },
-  fuzzy = { implementation = 'prefer_rust' },
+  fuzzy = { implementation = 'lua' },
 }
 
--- LSP: mason + lspconfig
-require('mason').setup()
-require('mason-tool-installer').setup {
-  ensure_installed = {
-    'alejandra',
-    'bash-language-server',
-    'clang-format',
-    'clangd',
-    'cmake-language-server',
-    'codespell',
-    'css-lsp',
-    'editorconfig-checker',
-    'eslint-lsp',
-    'gopls',
-    'jdtls',
-    'jq',
-    'json-lsp',
-    'lua-language-server',
-    'marksman',
-    'perlnavigator',
-    'phpactor',
-    'phpcs',
-    'phpstan',
-    'prettier',
-    'prettierd',
-    'ruff',
-    'rust-analyzer',
-    'sleek',
-    'stylua',
-    'svelte-language-server',
-    'tailwindcss-language-server',
-    'typescript-language-server',
-    'ty',
-    'zls',
-  },
-}
+-- LSP: mason is best-effort here (its registry lives on GitHub, which may be
+-- unreachable on this host). We start the JS/Python servers explicitly below
+-- instead — see OFFLINE_SETUP.md.
+pcall(require('mason').setup)
 
 vim.api.nvim_create_autocmd('LspAttach', {
   group = vim.api.nvim_create_augroup('lsp_attach', { clear = true }),
@@ -217,7 +185,13 @@ vim.lsp.config('gdscript', {
   end,
 })
 
-require('mason-lspconfig').setup {}
+-- Start the servers you actually install via npm/pip (OFFLINE_SETUP.md).
+-- nvim-lspconfig ships their default configs; binaries are found on $PATH.
+pcall(require('mason-lspconfig').setup, {})
+vim.lsp.enable {
+  'ts_ls', 'svelte', 'tailwindcss', 'cssls', 'jsonls', 'eslint',
+  'bashls', 'html', 'ruff',
+}
 
 -- Enable gdscript manually (the Godot LSP server isn't managed by mason,
 -- so mason-lspconfig won't auto-enable it). Only attaches inside Godot
