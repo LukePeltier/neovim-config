@@ -64,6 +64,9 @@ Neovim auto-loads both; no plugin manager or `vim.pack.add` needed.
 >
 > **Want a different branch/commit?** `set CONFIG_REF=main` (or a 40-char SHA).
 > **Only need one phase?** `FETCH_CONFIG=0` or `FETCH_PLUGINS=0`.
+> **Blocked extensions?** The script auto-skips script/executable extensions
+> (`.py`, `.sh`, `.js`, `.c`, …) your filter refuses — they're never runtime
+> files. Override with `BLOCKED_EXTS="py,sh"`. One blocked file won't abort the run.
 
 ## 2. JS + Python tooling via your proxies
 
