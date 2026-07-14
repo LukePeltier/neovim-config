@@ -79,11 +79,20 @@ npm install -g `
   prettierd `
   svelte-language-server `
   @tailwindcss/language-server `
-  bash-language-server
+  bash-language-server `
+  @vscode/ripgrep            # bundles rg.exe; no postinstall download
 
 pip install ruff
 # pip install ty          # only if your PyPI mirror serves astral-sh/ty
 ```
+
+**Telescope needs a finder/grepper, but you can't download `fd`/`rg` `.exe`s
+directly.** `@vscode/ripgrep` solves it: it ships the real `rg.exe` *bundled
+inside the npm package* (platform sub-package, no install script), so it comes
+through your npm proxy like any package. `plugin/opt.lua` auto-adds its folder
+to `PATH` on Windows, and telescope then uses `rg` for **both** `find_files`
+(`rg --files`) and `live_grep` — so you do **not** need `fd`. (spectre uses `rg`
+too.)
 
 `nvim-lspconfig`, `conform`, and `nvim-lint` call these by name, so once npm/pip
 put them on `PATH` everything works (npm `.cmd` shims / pip `Scripts\` found via

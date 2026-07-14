@@ -119,4 +119,24 @@ vim.opt.laststatus = 3 -- Global status line for all windows
 -- Modify the PATH to include mise runtime version manager
 vim.env.PATH = vim.env.HOME .. '/.local/share/mise/shims:' .. vim.env.PATH
 
+-- Offline Windows host: ripgrep comes from `npm i -g @vscode/ripgrep` (bundles
+-- rg.exe, no postinstall download). Put it on PATH so telescope finds `rg` and
+-- uses it for both find_files (rg --files) and live_grep. fd is not required.
+if vim.fn.has('win32') == 1 then
+  local npmroot = vim.fn.system('npm root -g')
+  if vim.v.shell_error == 0 then
+    npmroot = npmroot:gsub('[\r\n]+', '')
+    local candidates = {
+      npmroot .. '/@vscode/ripgrep-win32-x64/bin',
+      npmroot .. '/@vscode/ripgrep/node_modules/@vscode/ripgrep-win32-x64/bin',
+    }
+    for _, dir in ipairs(candidates) do
+      if vim.fn.isdirectory(dir) == 1 and vim.fn.executable(dir .. '/rg.exe') == 1 then
+        vim.env.PATH = dir .. ';' .. vim.env.PATH
+        break
+      end
+    end
+  end
+end
+
 vim.opt.termguicolors = true
