@@ -1,76 +1,71 @@
 # Replicating this config on the offline Windows box
 
-This branch (`offline-windows`) is a ready-to-copy variant of the config for a
-machine where **`git clone` to GitHub is blocked, binaries can't be downloaded,
-but plain text/JSON and your `npm`/`pip` proxies work.**
+This branch (`offline-windows`) lets you bring up your **entire** Neovim setup
+on a machine where **`git clone` to GitHub is blocked and binaries can't be
+downloaded, but plain text/JSON and your `npm`/`pip` proxies work.**
 
-It assumes Python + Node are installed, and that you can reach:
-`api.github.com`, `raw.githubusercontent.com`, `codeberg.org` (+ its `/api/v1`).
+It assumes Python + Node are installed and you can reach `api.github.com`,
+`raw.githubusercontent.com`, and `codeberg.org`.
 
 ## TL;DR — what works, what doesn't
 
 | Area | Status |
 |---|---|
-| Plugin **source** (all ~60 plugins) | ✅ Text via `fetch-plugins.py` |
+| Your **config** (init.lua, plugin/, lua/, snippets/) | ✅ Pulled as text |
+| Plugin **source** (all ~60 plugins) | ✅ Pulled as text |
 | `blink.cmp` completion | ✅ `fuzzy.implementation = 'lua'` (no Rust) |
 | `telescope` | ✅ `fzf-native` dropped; Lua sort works |
-| `LuaSnip` snippets | ✅ `jsregexp` build skipped; Lua fallback fine |
 | **JS tooling** (TS/Svelte/Tailwind/CSS/ESLint/Prettier) | ✅ `npm i -g …` |
 | **Python tooling** (ruff) | ✅ `pip install ruff` |
 | Other LSPs (lua_ls, gopls, rust-analyzer, clangd, php, …) | ❌ Prebuilt binaries (skipped) |
-| **Treesitter parsers** | ⚠️ Builtin ones only — see §4 |
+| **Treesitter parsers** | ⚠️ Builtin ones only — see §3 |
 | `nvim-dbee` DB browser | ❌ Needs the native `dbee` binary |
 
 ---
 
-## Where things live on Windows
-
-Neovim uses two separate directories — don't mix them up:
+## Where things land on Windows (two separate dirs)
 
 ```
-%LOCALAPPDATA%\nvim\                     <- CONFIG (stdpath('config'))
-    init.lua
-    plugin\*.lua
-    lua\...
-    snippets\...
-
-%LOCALAPPDATA%\nvim-data\site\pack\manual\start\<plugin>   <- PLUGINS (stdpath('data'))
+%LOCALAPPDATA%\nvim\                     <- CONFIG  (init.lua, plugin\, lua\, snippets\)
+%LOCALAPPDATA%\nvim-data\site\pack\manual\start\<plugin>   <- PLUGINS
 ```
 
-i.e. `C:\Users\<you>\AppData\Local\nvim\` and `...\nvim-data\site\pack\manual\start\`.
+The fetcher writes both for you — you don't manage paths by hand.
 
 ---
 
-## 1. Put the config in place
+## 1. One-script bootstrap
 
-Copy this branch's `init.lua`, `plugin\`, `lua\`, and `snippets\` into
-`%LOCALAPPDATA%\nvim\`. (Ignore `helix\` — that's for the Helix editor.)
-
-The config edits for offline use are **already applied on this branch** (see §5).
-
-## 2. Fetch the plugins (text only)
-
-From any folder that contains `nvim-pack-lock.json` and `fetch-plugins.py`:
+Grab the single script (it's text) and run it. It pulls your config **and**
+every plugin:
 
 ```powershell
 # PowerShell
-$env:GITHUB_TOKEN = "ghp_xxx"      # optional; lifts api limit 60 -> 5000/hr
+$env:GITHUB_TOKEN = "ghp_xxx"   # optional; lifts api limit 60 -> 5000/hr
+Invoke-WebRequest -Uri `
+  "https://raw.githubusercontent.com/LukePeltier/neovim-config/offline-windows/fetch-plugins.py" `
+  -OutFile fetch-plugins.py
 python fetch-plugins.py
 ```
 ```cmd
-:: cmd.exe
+:: cmd.exe (or use curl.exe, shipped with Windows 10+)
+curl.exe -L -o fetch-plugins.py https://raw.githubusercontent.com/LukePeltier/neovim-config/offline-windows/fetch-plugins.py
 set GITHUB_TOKEN=ghp_xxx && python fetch-plugins.py
 ```
 
-It writes every plugin into `%LOCALAPPDATA%\nvim-data\site\pack\manual\start\`.
-Neovim auto-loads anything in `…\pack\manual\start\` — **no plugin manager
-required.** Tree lookups are cached in `.\.fetch-cache` so re-runs are cheap.
+This:
+1. Pulls `offline-windows` from `LukePeltier/neovim-config` → `%LOCALAPPDATA%\nvim\`
+2. Pulls all plugins from the lockfile → `%LOCALAPPDATA%\nvim-data\site\pack\manual\start\`
 
-> If `api.github.com` / `raw.githubusercontent.com` must go through your
-> corporate proxy, point Python at it first:
-> `$env:HTTPS_PROXY = "http://your-proxy:port"` (urllib honours it).
+Neovim auto-loads both; no plugin manager or `vim.pack.add` needed.
 
-## 3. Install JS + Python tooling via your proxies
+> **Corporate proxy?** Point Python at it first:
+> `$env:HTTPS_PROXY = "http://your-proxy:port"` (urllib honors it).
+>
+> **Want a different branch/commit?** `set CONFIG_REF=main` (or a 40-char SHA).
+> **Only need one phase?** `FETCH_CONFIG=0` or `FETCH_PLUGINS=0`.
+
+## 2. JS + Python tooling via your proxies
 
 ```powershell
 npm install -g `
@@ -88,10 +83,8 @@ pip install ruff
 ```
 
 `nvim-lspconfig`, `conform`, and `nvim-lint` call these by name, so once npm/pip
-have put them on `PATH` everything works. (npm global `.cmd` shims and pip's
-`Scripts\` dir are both found via `PATHEXT`.)
-
-For ruff on `.py`, add to `plugin/editing.lua` if you want lint+format on Python:
+put them on `PATH` everything works (npm `.cmd` shims / pip `Scripts\` found via
+`PATHEXT`). For ruff on `.py`, add to `plugin/editing.lua` if you want lint+format:
 
 ```lua
 -- in conform formatters_by_ft:
@@ -100,42 +93,36 @@ python = { 'ruff' },
 python = { 'ruff' },
 ```
 
-## 4. Treesitter reality (the one real compromise)
+## 3. Treesitter reality (the one real compromise)
 
-Parsers are compiled `.so`/`.dll` files; with no C compiler you can't build
-them, and binaries can't come in. Neovim ships a few **compiled into the
-binary**, which work with zero setup:
+Parsers are compiled `.dll`/`.so`; with no C compiler you can't build them and
+binaries can't come in. Neovim ships a few **compiled into the binary**, which
+work with zero setup:
 
 `lua`, `vim`, `vimdoc`, `query`, `c`, `markdown`, `markdown_inline`
 (and `regex` on 0.11+).
 
-Everything else you'd normally install (bash, python, javascript, typescript,
-tsx, json, yaml, html, toml, …) has **no parser** here. Effects:
-
-- Those files fall back to Neovim's regex syntax highlighting (usable, less rich).
-- TS folding / textobjects (`[f` / `]f`) no-op for them. Your `foldexpr()`
-  already returns `'0'` when no parser exists, so it degrades cleanly.
-- `render-markdown` keeps working — markdown parser is builtin.
+Everything else (bash, python, javascript, typescript, tsx, json, yaml, html,
+toml, …) has **no parser** here. Those files fall back to regex highlighting,
+and TS folding/textobjects (`[f`/`]f`) no-op for them — your `foldexpr()`
+returns `'0'` when no parser exists, so it degrades cleanly. `render-markdown`
+keeps working (markdown parser is builtin).
 
 **Advanced (only with a staging machine that has internet + a compiler):**
-build/download the parser binaries there, base64-encode them (base64 is *text*,
-so it passes your binary filter), transfer, decode on the box into
-`%LOCALAPPDATA%\nvim-data\site\parser\<lang>.so`. Only worth it if you really
-need TS for e.g. Python/TS on this host.
+build/download parser binaries there, base64-encode them (base64 is *text*, so
+it passes the binary filter), transfer, decode on the box into
+`%LOCALAPPDATA%\nvim-data\site\parser\<lang>.so`.
 
-## 5. What this branch already changed (for reference)
+## 4. What this branch already changed (reference)
 
-- **`init.lua`** — removed the `vim.pack.add {…}` block and `PackChanged`
-  build-hook autocmd; guarded `packadd nvim.difftool` with `pcall`.
-- **`plugin/00-colorscheme.lua`** (new) — tokyonight setup + colorscheme moved
-  here (with native packs, plugin `lua/` only joins rtp *after* `init.lua`).
-- **`plugin/lsp.lua`** — `blink` → `fuzzy.implementation = 'lua'`; Mason calls
-  wrapped in `pcall`; explicit `vim.lsp.enable { 'ts_ls','svelte','tailwindcss',
-  'cssls','jsonls','eslint','bashls','html','ruff' }` (registry-independent).
-- **`lua/luke/telescope.lua`** — dropped the `fzf` extension (no `.so` to load).
-- **`plugin/treesitter.lua`** — `ensure_installed = {}` (nothing to compile).
+- **`init.lua`** — removed `vim.pack.add {…}` + `PackChanged` build hooks; `pcall`-guarded `packadd nvim.difftool`.
+- **`plugin/00-colorscheme.lua`** (new) — colorscheme moved here (native packs join rtp only *after* `init.lua`).
+- **`plugin/lsp.lua`** — blink `fuzzy = 'lua'`; Mason `pcall`-wrapped; explicit `vim.lsp.enable { ts_ls, svelte, tailwindcss, cssls, jsonls, eslint, bashls, html, ruff }`.
+- **`lua/luke/telescope.lua`** — dropped the `fzf` extension.
+- **`plugin/treesitter.lua`** — `ensure_installed = {}`.
+- **`fetch-plugins.py`** — pulls config + plugins via text/JSON only; OS-aware destinations.
 
-## 6. Verify
+## 5. Verify
 
 ```vim
 :checkhealth
@@ -143,14 +130,13 @@ need TS for e.g. Python/TS on this host.
 :messages
 ```
 
-Open a `.ts` and a `.py`: `gd` should jump to definitions and format-on-save
-should run (prettier / ruff). `:Telescope` works; completion pops via Lua fuzzy.
+Open a `.ts` and a `.py`: `gd` jumps to definitions, format-on-save runs
+(prettier / ruff), `:Telescope` works, completion pops via Lua fuzzy.
 
 ---
 
-## Linux / macOS (brief)
+## Linux / macOS
 
-Same steps; the fetcher's default destination follows the OS
-(`~/.local/share/nvim/site/pack/manual` on Linux,
-`~/Library/Application Support/nvim/site/pack/manual` on macOS), and config
-goes in `~/.config/nvim/`. Use `python3` instead of `python`.
+Same one-script flow. Destinations auto-detect (`~/.config/nvim` for config,
+`~/.local/share/nvim/site/pack/manual` / `~/Library/.../nvim/...` for plugins).
+Use `python3` instead of `python`.
