@@ -103,7 +103,7 @@ vim.pack.add {
   gh 'kristijanhusak/vim-dadbod-completion',
   gh 'kndndrj/nvim-dbee',
   gh 'ThePrimeagen/99',
-  gh 'folke/persistence.nvim',
+  gh 'rmagatti/auto-session',
   gh 'MeanderingProgrammer/render-markdown.nvim',
 
   -- Misc

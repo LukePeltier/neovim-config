@@ -90,7 +90,7 @@ vim.opt.shada = { "'10", '<50', 's10', 'h' } -- Store marks for 10 files, 50 lin
 
 -- vim.cmd.colorscheme 'kanagawa'
 
--- Configure session save options (used by auto-session plugin)
+-- Configure session save options (used by auto-session)
 vim.o.sessionoptions = 'blank,buffers,curdir,folds,help,tabpages,winsize,winpos,terminal,localoptions'
 
 -- Disable line wrapping (long lines extend beyond screen width)

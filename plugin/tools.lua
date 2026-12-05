@@ -58,13 +58,16 @@ vim.keymap.set('n', '<leader>9x', nn.stop_all_requests, { desc = '99: Stop all r
 vim.keymap.set('n', '<leader>9i', nn.info, { desc = '99: Show info' })
 vim.keymap.set('n', '<leader>9l', nn.view_logs, { desc = '99: View logs' })
 
--- Persistence
-local persistence = require('persistence')
-persistence.setup({})
-vim.keymap.set('n', '<leader>Ss', function() persistence.load() end, { desc = 'Load session for current dir' })
-vim.keymap.set('n', '<leader>SS', function() persistence.select() end, { desc = 'Select session' })
-vim.keymap.set('n', '<leader>Sl', function() persistence.load({ last = true }) end, { desc = 'Load previous session' })
-vim.keymap.set('n', '<leader>Sd', function() persistence.stop() end, { desc = 'Stop session' })
+-- Auto-session (auto-restores only when nvim is started without file args)
+require('auto-session').setup({
+  suppressed_dirs = { '~/', '~/Downloads', '/' },
+  bypass_save_filetypes = { 'alpha' },
+})
+vim.keymap.set('n', '<leader>Ss', '<cmd>AutoSession restore<CR>', { desc = 'Restore session for current dir' })
+vim.keymap.set('n', '<leader>SS', '<cmd>AutoSession search<CR>', { desc = 'Search sessions' })
+vim.keymap.set('n', '<leader>Sw', '<cmd>AutoSession save<CR>', { desc = 'Save session' })
+vim.keymap.set('n', '<leader>Sd', '<cmd>AutoSession disable<CR>', { desc = 'Disable session autosave' })
+vim.keymap.set('n', '<leader>St', '<cmd>AutoSession toggle<CR>', { desc = 'Toggle session autosave' })
 
 -- Render markdown
 require('render-markdown').setup({
