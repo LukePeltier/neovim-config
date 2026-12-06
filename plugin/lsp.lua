@@ -116,17 +116,17 @@ vim.api.nvim_create_autocmd('LspAttach', {
 
     local builtin = require 'telescope.builtin'
 
-    vim.opt_local.omnifunc = 'v:lua.vim.lsp.omnifunc'
-    vim.keymap.set('n', 'gd', builtin.lsp_definitions, { buffer = 0, desc = 'LSP: Go to definition' })
-    vim.keymap.set('n', 'gr', builtin.lsp_references, { buffer = 0, desc = 'LSP: References' })
-    vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, { buffer = 0, desc = 'LSP: Go to declaration' })
+    vim.bo[args.buf].omnifunc = 'v:lua.vim.lsp.omnifunc'
+    vim.keymap.set('n', 'gd', builtin.lsp_definitions, { buffer = args.buf, desc = 'LSP: Go to definition' })
+    vim.keymap.set('n', 'gr', builtin.lsp_references, { buffer = args.buf, desc = 'LSP: References' })
+    vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, { buffer = args.buf, desc = 'LSP: Go to declaration' })
 
-    vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, { buffer = 0, desc = 'LSP: Rename' })
-    vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, { buffer = 0, desc = 'LSP: Code action' })
-    vim.keymap.set('n', '<leader>wd', builtin.lsp_document_symbols, { buffer = 0, desc = 'LSP: Document symbols' })
+    vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, { buffer = args.buf, desc = 'LSP: Rename' })
+    vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, { buffer = args.buf, desc = 'LSP: Code action' })
+    vim.keymap.set('n', '<leader>wd', builtin.lsp_document_symbols, { buffer = args.buf, desc = 'LSP: Document symbols' })
     vim.keymap.set('n', '<leader>ww', function()
       builtin.diagnostics { root_dir = true }
-    end, { buffer = 0, desc = 'LSP: Workspace diagnostics' })
+    end, { buffer = args.buf, desc = 'LSP: Workspace diagnostics' })
   end,
 })
 
@@ -206,15 +206,12 @@ vim.lsp.config('svelte', {
 -- Neovim's stdio LSP to it with OpenBSD netcat (`nc -N`). Not a mason
 -- package -- there is nothing to install. Enable only when a Godot project
 -- is detected so we don't try to connect on unrelated buffers.
+local port = os.getenv 'GDScript_Port' or '6005'
+local cmd = vim.lsp.rpc.connect('127.0.0.1', tonumber(port))
 vim.lsp.config('gdscript', {
-  cmd = { 'nc', 'localhost', '6005', '-N' },
-  root_dir = function(bufnr, on_dir)
-    local fname = vim.api.nvim_buf_get_name(bufnr)
-    local root = vim.fs.root(fname, { 'project.godot', '.git' })
-    if root then
-      on_dir(root)
-    end
-  end,
+  cmd = cmd,
+  filetypes = { 'gd', 'gdscript', 'gdscript3' },
+  root_markers = { 'project.godot', '.git' },
 })
 
 require('mason-lspconfig').setup {}

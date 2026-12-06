@@ -1,9 +1,19 @@
+local file_ignore_patterns = {
+  'bower_components',
+  'static/plugins',
+}
+
+if _G.is_godot_project then
+  vim.list_extend(file_ignore_patterns, {
+    'addons/',
+    '%.uid$',
+    'server%.pipe$',
+  })
+end
+
 require('telescope').setup {
   defaults = {
-    file_ignore_patterns = {
-      'bower_components',
-      'static/plugins',
-    },
+    file_ignore_patterns = file_ignore_patterns,
     prompt_prefix = '   ',
     selection_caret = ' ',
     entry_prefix = ' ',
