@@ -167,7 +167,6 @@ wk.add {
   { '<leader>u', group = '[U]tilities' },
   { '<leader>w', group = '[W]orkspace' },
   { '<leader>x', group = 'Trouble' },
-  { '<leader>9', group = '[9]9' },
   {
     '<leader>b',
     group = '[B]uffers',

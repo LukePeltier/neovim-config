@@ -1,7 +1,5 @@
 -- Completion: blink.cmp + LuaSnip
 -- (Must be set up before LSP so get_lsp_capabilities() works)
-require('blink.compat').setup()
-require('cmp-dbee').setup()
 require 'luke.snippets'
 
 require('blink.cmp').setup {
@@ -13,37 +11,6 @@ require('blink.cmp').setup {
     completion = { menu = { auto_show = true } },
   },
 
-  completion = {
-    menu = {
-      draw = {
-        components = {
-          kind_icon = {
-            text = function(ctx)
-              local icon = ctx.kind_icon
-              if ctx.item.source_name == 'LSP' then
-                local color_item = require('nvim-highlight-colors').format(ctx.item.documentation, { kind = ctx.kind })
-                if color_item and color_item.abbr ~= '' then
-                  icon = color_item.abbr
-                end
-              end
-              return icon .. ctx.icon_gap
-            end,
-            highlight = function(ctx)
-              local highlight = 'BlinkCmpKind' .. ctx.kind
-              if ctx.item.source_name == 'LSP' then
-                local color_item = require('nvim-highlight-colors').format(ctx.item.documentation, { kind = ctx.kind })
-                if color_item and color_item.abbr_hl_group then
-                  highlight = color_item.abbr_hl_group
-                end
-              end
-              return highlight
-            end,
-          },
-        },
-      },
-    },
-  },
-
   appearance = {
     nerd_font_variant = 'mono',
   },
@@ -53,22 +20,13 @@ require('blink.cmp').setup {
   },
 
   sources = {
-    default = { 'lsp', 'path', 'snippets', 'buffer', 'dadbod', 'deebee' },
-    providers = {
-      dadbod = { name = 'Dadbod', module = 'vim_dadbod_completion.blink' },
-      deebee = {
-        name = 'cmp-dbee',
-        module = 'blink.compat.source',
-      },
-    },
+    default = { 'lsp', 'path', 'snippets', 'buffer' },
   },
   fuzzy = { implementation = 'lua' },
 }
 
--- LSP: mason is best-effort here (its registry lives on GitHub, which may be
--- unreachable on this host). We start the JS/Python servers explicitly below
--- instead — see OFFLINE_SETUP.md.
-pcall(require('mason').setup)
+-- LSP: no mason here (it can't install anything in restricted envs). Servers
+-- come from pip/npm and are enabled explicitly below — see OFFLINE_SETUP.md.
 
 vim.api.nvim_create_autocmd('LspAttach', {
   group = vim.api.nvim_create_augroup('lsp_attach', { clear = true }),
@@ -111,96 +69,7 @@ vim.lsp.config('jsonls', {
   },
 })
 
-vim.lsp.config('lua_ls', {
-  settings = {
-    Lua = {
-      workspace = {
-        checkThirdParty = false,
-        library = {
-          '${3rd}/love2d/library',
-        },
-      },
-      completion = {
-        callSnippet = 'Replace',
-      },
-      telemetry = { enable = false },
-    },
-  },
-})
-
-vim.lsp.config('phpactor', {
-  init_options = {
-    ['language_server_phpstan.enabled'] = false,
-    ['language_server_psalm.enabled'] = false,
-    ['php_code_sniffer.enabled'] = false,
-  },
-})
-
-vim.lsp.config('rust_analyzer', {
-  settings = {
-    ['rust-analyzer'] = {
-      check = {
-        allFeatures = true,
-        command = 'clippy',
-      },
-      diagnostics = {
-        enable = true,
-      },
-    },
-  },
-})
-
-vim.lsp.config('svelte', {
-  capabilities = {
-    workspace = {
-      didChangeWatchedFiles = {
-        dynamicRegistration = true,
-      },
-    },
-  },
-  on_attach = function(client, bufnr)
-    vim.api.nvim_create_autocmd('BufWritePost', {
-      pattern = { '*.js', '*.ts' },
-      group = vim.api.nvim_create_augroup('svelte_ondidchangetsorjsfile', { clear = true }),
-      callback = function(ctx)
-        client.notify('$/onDidChangeTsOrJsFile', { uri = ctx.match })
-      end,
-    })
-  end,
-})
-
--- GDScript (Godot LSP). The Godot language server runs inside the Godot
--- editor (must be open) and speaks LSP over TCP on port 6005; we bridge
--- Neovim's stdio LSP to it with OpenBSD netcat (`nc -N`). Not a mason
--- package -- there is nothing to install. Enable only when a Godot project
--- is detected so we don't try to connect on unrelated buffers.
-vim.lsp.config('gdscript', {
-  cmd = { 'nc', 'localhost', '6005', '-N' },
-  root_dir = function(bufnr, on_dir)
-    local fname = vim.api.nvim_buf_get_name(bufnr)
-    local root = vim.fs.root(fname, { 'project.godot', '.git' })
-    if root then
-      on_dir(root)
-    end
-  end,
-})
-
--- Start the servers you actually install via npm/pip (OFFLINE_SETUP.md).
+-- Start the servers you actually install via pip/npm (OFFLINE_SETUP.md).
 -- nvim-lspconfig ships their default configs; binaries are found on $PATH.
-pcall(require('mason-lspconfig').setup, {})
-vim.lsp.enable {
-  'ts_ls', 'svelte', 'tailwindcss', 'cssls', 'jsonls', 'eslint',
-  'bashls', 'html', 'ruff',
-}
-
--- Enable gdscript manually (the Godot LSP server isn't managed by mason,
--- so mason-lspconfig won't auto-enable it). Only attaches inside Godot
--- projects thanks to root_dir above.
-vim.lsp.enable 'gdscript'
-
--- lazydev (Lua LSP enhancement)
-require('lazydev').setup {
-  library = {
-    { path = 'luvit-meta/library', words = { 'vim%.uv' } },
-  },
-}
+-- ruff: lint + format + code actions. ty: types, go-to-definition, hover.
+vim.lsp.enable { 'ruff', 'ty', 'jsonls', 'html', 'bashls' }

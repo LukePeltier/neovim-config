@@ -37,12 +37,6 @@ vim.api.nvim_create_user_command('ToggleAutoformat', function()
   end
 end, {})
 
--- Create a :DeeBeeOpen command to open the DBee database UI
--- This is a shorthand for accessing the database explorer
-vim.api.nvim_create_user_command('DeeBeeOpen', function()
-  require('dbee').open()
-end, {})
-
 -- -- Load persistence session after Vim starts
 -- vim.api.nvim_create_autocmd('VimEnter', {
 --   desc = 'Load persistence session on startup',

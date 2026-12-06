@@ -27,16 +27,8 @@ require('conform').setup {
   notify_on_error = true,
   formatters_by_ft = {
     lua = { 'stylua' },
-    javascript = { 'prettierd', 'prettier', stop_after_first = true },
-    typescript = { 'prettierd', 'prettier', stop_after_first = true },
+    python = { 'ruff_organize_imports', 'ruff_format' },
     sh = { 'shfmt' },
-    sql = { 'sleek' },
-    mysql = { 'sleek' },
-    nix = { 'alejandra' },
-    ocaml = { 'ocamlformat' },
-    cpp = { 'clang-format' },
-    c = { 'clang-format' },
-    gdscript = { 'gdscript-formatter' },
   },
   default_format_opts = {
     lsp_format = 'fallback',
@@ -51,24 +43,13 @@ require('conform').setup {
     end
     return { timeout_ms = 500, lsp_format = 'fallback' }
   end,
-  formatters = {
-    sleek = {
-      command = 'sleek',
-      stdin = true,
-    },
-    alejandra = {
-      command = 'alejandra',
-      stdin = true,
-    },
-  },
 }
 vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
 
 -- Lint
 local lint = require 'lint'
 lint.linters_by_ft = {
-  editorconfig = { 'editorconfig-checker' },
-  php = { 'phpcs', 'phpstan' },
+  -- python: ruff runs as an LSP server (see plugin/lsp.lua), no linter needed here
 }
 vim.api.nvim_create_autocmd({ 'BufWritePost', 'BufEnter' }, {
   group = vim.api.nvim_create_augroup('lint', { clear = true }),
@@ -77,12 +58,6 @@ vim.api.nvim_create_autocmd({ 'BufWritePost', 'BufEnter' }, {
   end,
 })
 
--- ts-autotag
-require('nvim-ts-autotag').setup {}
-
 -- ts-comments
 require('ts-comments').setup {}
 
--- Highlight colors
-vim.opt.termguicolors = true
-require('nvim-highlight-colors').setup {}

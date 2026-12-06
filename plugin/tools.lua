@@ -39,25 +39,6 @@ require('cloak').setup({
   },
 })
 
--- Dadbod
-vim.g.db_ui_use_nerd_fonts = 1
-
--- 99
-local nn = require('99')
-nn.setup({
-  tmp_dir = './.99',
-  md_files = { 'AGENT.md' },
-  completion = {
-    source = 'cmp',
-    custom_rules = { '~/.config/99/skills' },
-  },
-})
-vim.keymap.set('v', '<leader>9v', nn.visual, { desc = '99: Transform selection' })
-vim.keymap.set('n', '<leader>9s', nn.search, { desc = '99: Search' })
-vim.keymap.set('n', '<leader>9x', nn.stop_all_requests, { desc = '99: Stop all requests' })
-vim.keymap.set('n', '<leader>9i', nn.info, { desc = '99: Show info' })
-vim.keymap.set('n', '<leader>9l', nn.view_logs, { desc = '99: View logs' })
-
 -- Persistence
 local persistence = require('persistence')
 persistence.setup({})
