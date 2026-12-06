@@ -35,7 +35,7 @@ MAX_FILE_BYTES = 8 * 1024 * 1024
 UA = "build-manifest/1.0"
 
 # Non-runtime directories to omit from the manifest (keeps it lean and avoids
-# shipping test/script files the box may refuse to download).
+# shipping test/script files that restricted envs may refuse).
 PRUNE_DIRS = ("tests", "test", "spec", "scripts", "benchmarks",
               "demo", ".github", "docs", "scratch")
 
@@ -102,8 +102,8 @@ def resolve_branch(owner, repo, branch):
     return json.loads(get(url))["commit"]["sha"]
 
 
-# Plugins whose lock source lives on a forge the box can't reach; force them to
-# a GitHub mirror so the box can fetch via raw.githubusercontent.com. Value is
+# Plugins whose lock source lives on a forge restricted envs may not reach;
+# force them to a GitHub mirror so they can be fetched via raw.githubusercontent.com. Value is
 # ("owner/repo", rev). Always pin an explicit rev: mirrors of moved projects can
 # be emptied at any time, so tracking their default branch is unsafe.
 GITHUB_OVERRIDES = {

@@ -2,29 +2,27 @@
 
 > **This is a long-lived variant branch. Do not merge it into `main`.**
 > Changes flow one way: `main` → `offline-windows`, adapted to the
-> restrictions below.
+> constraints below.
 
 ## Use case
 
-Run my Neovim setup inside a **corporate Windows VDI** with a **pinned
-Neovim version**, where normal plugin installation (`vim.pack` / git clone /
-build steps / binary downloads) is impossible.
+Run this Neovim setup in **restricted environments**, typically Windows with
+a pinned Neovim version, where the normal plugin workflow (`vim.pack` / git
+clone / build steps / binary downloads) isn't available.
 
-## Environment restrictions
+## Assumed constraints
 
-| Channel | Status | Notes |
+| Channel | Assumption | Notes |
 |---|---|---|
-| `git clone` from github.com | ❌ Blocked | Browsing github.com in a browser works; cloning doesn't. |
-| `raw.githubusercontent.com` | ✅ Allowed | All plugin/config files are pulled from here. |
-| `api.github.com` | ✅ Allowed | Not required — fetch uses the pre-built `manifest.json` (avoids the 60 req/hr unauthenticated limit). |
-| codeberg.org and other forges | ❌ Assume blocked | Plugins hosted elsewhere must be repointed to a GitHub mirror **at a pinned rev** (e.g. leap.nvim → `ggandor/leap.nvim@c5f6336`; that mirror's `main` was later emptied). |
-| Binary downloads (`.exe`, `.zip`, `.dll`, archives, …) | ❌ Blocked | Detected by content, so renaming doesn't help. |
-| Plain-text files | ✅ Allowed | — |
-| "Script" extensions (`.py`, `.sh`, `.js`, `.c`, …) | ❌ Blocked by **extension** | The same text content with a `.txt` extension passes. `fetch-plugins.py` skips these (they aren't Neovim runtime files). |
-| npm registry (Nexus mirror) | ✅ Allowed | Package versions must be **≥ 14 days old**. Packages whose `postinstall` downloads from GitHub releases will fail. |
-| PyPI (Nexus mirror) | ✅ Allowed | Same **≥ 14 days** rule. |
-| C / Rust / Go toolchains | ❌ None | No `make`, `cc`, `cargo`, `go`. Nothing can be compiled. |
-| Neovim | 📌 Pinned version | Can't upgrade; only its built-in treesitter parsers are available. |
+| `git clone` | ❌ Unavailable | Plugins are fetched file-by-file instead. |
+| `raw.githubusercontent.com` | ✅ Reachable | All plugin/config files are pulled from here. |
+| `api.github.com` | Optional | Not required — fetch uses the pre-built `manifest.json`. |
+| Other forges (Codeberg, …) | ❌ Assume unreachable | Plugins hosted elsewhere are repointed to a GitHub mirror **at a pinned rev** (e.g. leap.nvim → `ggandor/leap.nvim@c5f6336`; that mirror's `main` was later emptied). |
+| Binary downloads | ❌ Unavailable | Only text files are fetched. |
+| Some script file types (`.py`, `.sh`, `.js`, `.c`, …) | ⚠️ May be refused | `fetch-plugins.py` skips them; they aren't Neovim runtime files. |
+| npm / PyPI | ✅ Available (possibly via a mirror) | Very recent releases may not be available yet; pin an older version if an install fails. Packages whose `postinstall` downloads binaries will fail. |
+| C / Rust / Go toolchains | ❌ None | Nothing can be compiled. |
+| Neovim | 📌 Pinned version | Only its built-in treesitter parsers are available. |
 
 ## Consequences (design rules for this branch)
 
@@ -35,17 +33,16 @@ build steps / binary downloads) is impossible.
   `telescope-fzf-native` and `nvim-dbee` are skipped; treesitter is limited to
   parsers built into Neovim.
 - **External tools come only from npm / pip.** Language servers, formatters and
-  even `rg` (via `@vscode/ripgrep`, which bundles `rg.exe` in the package) must
-  be installable from the mirrors. Mason is present but can't install anything.
+  `rg` (via `@vscode/ripgrep`) must be installable as packages. Mason is
+  present but can't install anything.
 - **Every non-GitHub plugin source must have a GitHub mirror.**
-- **Pin npm/pip versions that are at least 14 days old.**
 
 ## Workflow
 
-- **Install/update on the VDI:** see [OFFLINE_SETUP.md](OFFLINE_SETUP.md)
+- **Install/update:** see [OFFLINE_SETUP.md](OFFLINE_SETUP.md)
   (one script: `fetch-plugins.py`).
-- **Maintain (on a normal machine):** after changing config or
+- **Maintain (on an unrestricted machine):** after changing config or
   `nvim-pack-lock.json`, commit, run `build-manifest.py` to regenerate
   `manifest.json` (it exits non-zero if any plugin ends up with no runtime
-  files), commit that, and push. The VDI pulls from the **GitHub
+  files), commit that, and push. The fetch script reads from the **GitHub
   mirror** of this repo, so the push has to reach GitHub.

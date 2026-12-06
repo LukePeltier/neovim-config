@@ -32,7 +32,7 @@ Optional env vars:
   CONFIG_DEST     override the config destination dir
   PLUGINS_DEST    override the plugins destination dir
   FETCH_CONFIG / FETCH_PLUGINS   set to 0 to skip a phase
-  HTTPS_PROXY     honored by urllib for a corporate proxy
+  HTTPS_PROXY     honored by urllib if you're behind a proxy
 
 Destinations (auto-detected = Neovim stdpath):
   config:  Windows %LOCALAPPDATA%\\nvim      | unix ~/.config/nvim
@@ -56,13 +56,13 @@ CONFIG_REF = os.environ.get("CONFIG_REF", "offline-windows")
 RAW_WORKERS = 8
 UA = "fetch-plugins/1.0 (+neovim offline setup)"
 
-# Plugins we deliberately do NOT install on the locked box.
+# Plugins we deliberately do NOT install in restricted environments.
 SKIP = {
     "telescope-fzf-native.nvim",  # needs `make` + a C compiler
     "nvim-dbee",                  # needs the native `dbee` binary
 }
 
-# Extensions the box refuses (scripts/executables). For Lua plugins these are
+# Extensions that may be refused in restricted envs (scripts/sources). For Lua plugins these are
 # never runtime files — they're tests, scripts, extras, or build sources — so
 # skipping loses nothing functional. Override: BLOCKED_EXTS="py,sh,..."
 _BLOCKED_DEFAULT = (

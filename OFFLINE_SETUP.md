@@ -1,10 +1,10 @@
-# Replicating this config on the offline Windows box
+# Replicating this config in a restricted environment
 
 This branch (`offline-windows`) lets you bring up your **entire** Neovim setup
 on a machine where **`git clone` to GitHub is blocked and binaries can't be
-downloaded, but plain text/JSON and your `npm`/`pip` proxies work.**
+downloaded, but plain text/JSON and `npm`/`pip` work.**
 
-See [README.md](README.md) for the full list of environment restrictions.
+See [README.md](README.md) for the full list of assumed constraints.
 
 It assumes Python + Node are installed and you can reach
 `raw.githubusercontent.com` (the only host the fetch script needs).
@@ -63,19 +63,18 @@ This:
 
 Neovim auto-loads both; no plugin manager or `vim.pack.add` needed.
 
-> **Corporate proxy?** Point Python at it first:
+> **Behind a proxy?** Point Python at it first:
 > `$env:HTTPS_PROXY = "http://your-proxy:port"` (urllib honors it).
 >
 > **Want a different branch/commit?** `set CONFIG_REF=main` (or a 40-char SHA).
 > **Only need one phase?** `FETCH_CONFIG=0` or `FETCH_PLUGINS=0`.
-> **Blocked extensions?** The script auto-skips script/executable extensions
-> (`.py`, `.sh`, `.js`, `.c`, …) your filter refuses — they're never runtime
-> files. Override with `BLOCKED_EXTS="py,sh"`. One blocked file won't abort the run.
+> **Skipped extensions:** the script skips script/source extensions
+> (`.py`, `.sh`, `.js`, `.c`, …) — they're never runtime files. Override with `BLOCKED_EXTS="py,sh"`. One blocked file won't abort the run.
 
-## 2. JS + Python tooling via your proxies
+## 2. JS + Python tooling via npm / pip
 
-> **Nexus 14-day rule:** the mirrors only serve versions at least 14 days old.
-> If an install fails on a fresh release, pin the previous version
+> If an install fails on a very recent release (e.g. a package mirror that
+> lags upstream), pin the previous version
 > (`npm i -g pkg@x.y.z`, `pip install pkg==x.y.z`).
 
 ```powershell
@@ -91,13 +90,11 @@ npm install -g `
   @vscode/ripgrep            # bundles rg.exe; no postinstall download
 
 pip install ruff
-# pip install ty          # only if your PyPI mirror serves astral-sh/ty
+# pip install ty          # optional
 ```
 
-**Telescope needs a finder/grepper, but you can't download `fd`/`rg` `.exe`s
-directly.** `@vscode/ripgrep` solves it: it ships the real `rg.exe` *bundled
-inside the npm package* (platform sub-package, no install script), so it comes
-through your npm proxy like any package. `plugin/opt.lua` auto-adds its folder
+**Telescope needs a finder/grepper.** `@vscode/ripgrep` provides `rg` as a
+regular npm package (platform sub-package, no install script). `plugin/opt.lua` auto-adds its folder
 to `PATH` on Windows, and telescope then uses `rg` for **both** `find_files`
 (`rg --files`) and `live_grep` — so you do **not** need `fd`. (spectre uses `rg`
 too.)
@@ -115,8 +112,7 @@ python = { 'ruff' },
 
 ## 3. Treesitter reality (the one real compromise)
 
-Parsers are compiled `.dll`/`.so`; with no C compiler you can't build them and
-binaries can't come in. Neovim ships a few **compiled into the binary**, which
+Parsers are compiled `.dll`/`.so`; without a C compiler they can't be built. Neovim ships a few **compiled into the binary**, which
 work with zero setup:
 
 `lua`, `vim`, `vimdoc`, `query`, `c`, `markdown`, `markdown_inline`
@@ -127,11 +123,6 @@ toml, …) has **no parser** here. Those files fall back to regex highlighting,
 and TS folding/textobjects (`[f`/`]f`) no-op for them — your `foldexpr()`
 returns `'0'` when no parser exists, so it degrades cleanly. `render-markdown`
 keeps working (markdown parser is builtin).
-
-**Advanced (only with a staging machine that has internet + a compiler):**
-build/download parser binaries there, base64-encode them (base64 is *text*, so
-it passes the binary filter), transfer, decode on the box into
-`%LOCALAPPDATA%\nvim-data\site\parser\<lang>.so`.
 
 ## 4. What this branch already changed (reference)
 
