@@ -1,0 +1,53 @@
+name: nvim-restricted-sim
+
+services:
+  proxy:
+    image: mitmproxy/mitmproxy:12.3.1
+    command: >
+      mitmdump --listen-port 8080
+      --set block_global=false
+      --set connection_strategy=lazy
+      -s /policy/policy.py
+    environment:
+      MIN_AGE_DAYS: ${MIN_AGE_DAYS:-14}
+      EXTRA_ALLOWED_HOSTS: ${EXTRA_ALLOWED_HOSTS:-}
+    volumes:
+      - ./proxy:/policy:ro
+      - mitm-ca:/home/mitmproxy/.mitmproxy
+    networks: [restricted, egress]
+
+  client:
+    build:
+      context: ./client
+      args:
+        NVIM_VERSION: ${NVIM_VERSION:-0.12.4}
+    depends_on: [proxy]
+    environment:
+      HTTPS_PROXY: http://proxy:8080
+      HTTP_PROXY: http://proxy:8080
+      https_proxy: http://proxy:8080
+      http_proxy: http://proxy:8080
+      npm_config_proxy: http://proxy:8080
+      npm_config_https_proxy: http://proxy:8080
+      NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/sim-proxy.crt
+      PIP_CERT: /etc/ssl/certs/ca-certificates.crt
+      REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
+      PIP_BREAK_SYSTEM_PACKAGES: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      SIM_LOCAL_CONFIG: ${SIM_LOCAL_CONFIG:-0}
+      HOST_UID: ${HOST_UID:-0}
+      HOST_GID: ${HOST_GID:-0}
+    volumes:
+      - mitm-ca:/mitm-ca:ro
+      - ../:/src:ro
+      - ./out:/out
+    working_dir: /root
+    networks: [restricted]
+
+networks:
+  restricted:
+    internal: true # no route out except via the proxy
+  egress: {}
+
+volumes:
+  mitm-ca: {}
