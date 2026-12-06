@@ -4,8 +4,10 @@ This branch (`offline-windows`) lets you bring up your **entire** Neovim setup
 on a machine where **`git clone` to GitHub is blocked and binaries can't be
 downloaded, but plain text/JSON and your `npm`/`pip` proxies work.**
 
-It assumes Python + Node are installed and you can reach `api.github.com`,
-`raw.githubusercontent.com`, and `codeberg.org`.
+See [README.md](README.md) for the full list of environment restrictions.
+
+It assumes Python + Node are installed and you can reach
+`raw.githubusercontent.com` (the only host the fetch script needs).
 
 ## TL;DR — what works, what doesn't
 
@@ -41,7 +43,6 @@ every plugin:
 
 ```powershell
 # PowerShell
-$env:GITHUB_TOKEN = "ghp_xxx"   # optional; lifts api limit 60 -> 5000/hr
 Invoke-WebRequest -Uri `
   "https://raw.githubusercontent.com/LukePeltier/neovim-config/offline-windows/fetch-plugins.py" `
   -OutFile fetch-plugins.py
@@ -50,8 +51,11 @@ python fetch-plugins.py
 ```cmd
 :: cmd.exe (or use curl.exe, shipped with Windows 10+)
 curl.exe -L -o fetch-plugins.py https://raw.githubusercontent.com/LukePeltier/neovim-config/offline-windows/fetch-plugins.py
-set GITHUB_TOKEN=ghp_xxx && python fetch-plugins.py
+python fetch-plugins.py
 ```
+
+No token or API access needed: file lists come from `manifest.json`
+(auto-downloaded next to the script), and every file is a raw download.
 
 This:
 1. Pulls `offline-windows` from `LukePeltier/neovim-config` → `%LOCALAPPDATA%\nvim\`
@@ -69,6 +73,10 @@ Neovim auto-loads both; no plugin manager or `vim.pack.add` needed.
 > files. Override with `BLOCKED_EXTS="py,sh"`. One blocked file won't abort the run.
 
 ## 2. JS + Python tooling via your proxies
+
+> **Nexus 14-day rule:** the mirrors only serve versions at least 14 days old.
+> If an install fails on a fresh release, pin the previous version
+> (`npm i -g pkg@x.y.z`, `pip install pkg==x.y.z`).
 
 ```powershell
 npm install -g `
@@ -132,7 +140,10 @@ it passes the binary filter), transfer, decode on the box into
 - **`plugin/lsp.lua`** — blink `fuzzy = 'lua'`; Mason `pcall`-wrapped; explicit `vim.lsp.enable { ts_ls, svelte, tailwindcss, cssls, jsonls, eslint, bashls, html, ruff }`.
 - **`lua/luke/telescope.lua`** — dropped the `fzf` extension.
 - **`plugin/treesitter.lua`** — `ensure_installed = {}`.
-- **`fetch-plugins.py`** — pulls config + plugins via text/JSON only; OS-aware destinations.
+- **`plugin/opt.lua`** — on win32, prepends the `@vscode/ripgrep` `bin` dir to `PATH`.
+- **`nvim-pack-lock.json`** — leap.nvim repointed from Codeberg to its GitHub mirror `ggandor/leap.nvim`.
+- **`fetch-plugins.py`** — raw-only fetch of config + plugins driven by `manifest.json`; skips `telescope-fzf-native.nvim` and `nvim-dbee`; skips blocked extensions; OS-aware destinations.
+- **`build-manifest.py`** — run on a normal machine to regenerate `manifest.json` (uses the GitHub API; `GITHUB_TOKEN` optional there).
 
 ## 5. Verify
 

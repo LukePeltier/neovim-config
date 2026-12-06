@@ -10,7 +10,9 @@ raw.githubusercontent.com.
 
 Reachability required on the target machine:
   * raw.githubusercontent.com  (file contents, plain text)
-  * codeberg.org               (only for andyg/leap.nvim)
+
+(Non-GitHub plugin sources are repointed to GitHub mirrors in the lockfile;
+codeberg.org is still supported by raw_url() if ever needed.)
 
 Two phases, both raw-only:
   1. Pull YOUR config (init.lua, plugin/, lua/, snippets/, lock, ...) into
