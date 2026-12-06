@@ -32,10 +32,12 @@ clone / build steps / binary downloads) isn't available.
 - **No compiled plugin components.** blink.cmp uses its Lua fuzzy matcher;
   `telescope-fzf-native` and `nvim-dbee` are skipped; treesitter is limited to
   parsers built into Neovim.
-- **External tools come only from npm / pip.** Language servers, formatters and
-  `rg` (via `@vscode/ripgrep`) must be installable as packages. Mason is
-  present but can't install anything.
+- **External tools come only from pip / npm.** Language servers, formatters and
+  `rg` (via `@vscode/ripgrep`) must be installable as packages.
 - **Every non-GitHub plugin source must have a GitHub mirror.**
+- **Python-focused, trimmed plugin set.** Plugins for other contexts (web/JS,
+  databases, Java, Mason, tmux, AI) are listed in `EXCLUDE` in
+  `build-manifest.py`; the lockfile itself stays identical to `main`.
 
 ## Workflow
 

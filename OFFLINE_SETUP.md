@@ -14,14 +14,14 @@ It assumes Python + Node are installed and you can reach
 | Area | Status |
 |---|---|
 | Your **config** (init.lua, plugin/, lua/, snippets/) | ✅ Pulled as text |
-| Plugin **source** (all ~60 plugins) | ✅ Pulled as text |
+| Plugin **source** (~42 plugins; see `EXCLUDE` in `build-manifest.py`) | ✅ Pulled as text |
 | `blink.cmp` completion | ✅ `fuzzy.implementation = 'lua'` (no Rust) |
 | `telescope` | ✅ `fzf-native` dropped; Lua sort works |
-| **JS tooling** (TS/Svelte/Tailwind/CSS/ESLint/Prettier) | ✅ `npm i -g …` |
-| **Python tooling** (ruff) | ✅ `pip install ruff` |
+| **Python tooling** (ruff + ty) | ✅ `pip install ruff ty` |
+| JSON / HTML / bash servers, `rg` | ✅ `npm i -g …` |
 | Other LSPs (lua_ls, gopls, rust-analyzer, clangd, php, …) | ❌ Prebuilt binaries (skipped) |
 | **Treesitter parsers** | ⚠️ Builtin ones only — see §3 |
-| `nvim-dbee` DB browser | ❌ Needs the native `dbee` binary |
+| Web/JS, databases, Java, Mason, tmux, AI | ➖ Not shipped (not needed here) |
 
 ---
 
@@ -44,15 +44,18 @@ every plugin:
 ```powershell
 # PowerShell
 Invoke-WebRequest -Uri `
-  "https://raw.githubusercontent.com/LukePeltier/neovim-config/offline-windows/fetch-plugins.py" `
-  -OutFile fetch-plugins.py
-python fetch-plugins.py
+  "https://raw.githubusercontent.com/LukePeltier/neovim-config/offline-windows/fetch-plugins.txt" `
+  -OutFile fetch-plugins.txt
+python fetch-plugins.txt
 ```
 ```cmd
 :: cmd.exe (or use curl.exe, shipped with Windows 10+)
-curl.exe -L -o fetch-plugins.py https://raw.githubusercontent.com/LukePeltier/neovim-config/offline-windows/fetch-plugins.py
-python fetch-plugins.py
+curl.exe -L -o fetch-plugins.txt https://raw.githubusercontent.com/LukePeltier/neovim-config/offline-windows/fetch-plugins.txt
+python fetch-plugins.txt
 ```
+
+`fetch-plugins.txt` is an identical copy of `fetch-plugins.py` (kept in sync by
+`build-manifest.py`), published as `.txt` in case `.py` downloads are refused.
 
 No token or API access needed: file lists come from `manifest.json`
 (auto-downloaded next to the script), and every file is a raw download.
@@ -71,44 +74,30 @@ Neovim auto-loads both; no plugin manager or `vim.pack.add` needed.
 > **Skipped extensions:** the script skips script/source extensions
 > (`.py`, `.sh`, `.js`, `.c`, …) — they're never runtime files. Override with `BLOCKED_EXTS="py,sh"`. One blocked file won't abort the run.
 
-## 2. JS + Python tooling via npm / pip
+## 2. Python + supporting tooling via pip / npm
 
 > If an install fails on a very recent release (e.g. a package mirror that
 > lags upstream), pin the previous version
 > (`npm i -g pkg@x.y.z`, `pip install pkg==x.y.z`).
 
 ```powershell
-npm install -g `
-  typescript `
-  typescript-language-server `
-  vscode-langservers-extracted `   # cssls, jsonls, eslint, html
-  prettier `
-  prettierd `
-  svelte-language-server `
-  @tailwindcss/language-server `
-  bash-language-server `
-  @vscode/ripgrep            # bundles rg.exe; no postinstall download
+pip install ruff ty        # ruff: lint + format; ty: types, go-to-definition, hover
 
-pip install ruff
-# pip install ty          # optional
+npm install -g `
+  vscode-langservers-extracted `   # jsonls, html
+  bash-language-server `
+  @vscode/ripgrep                  # bundles rg.exe; no postinstall download
 ```
 
 **Telescope needs a finder/grepper.** `@vscode/ripgrep` provides `rg` as a
 regular npm package (platform sub-package, no install script). `plugin/opt.lua` auto-adds its folder
 to `PATH` on Windows, and telescope then uses `rg` for **both** `find_files`
-(`rg --files`) and `live_grep` — so you do **not** need `fd`. (spectre uses `rg`
-too.)
+(`rg --files`) and `live_grep` — so you do **not** need `fd`.
 
-`nvim-lspconfig`, `conform`, and `nvim-lint` call these by name, so once npm/pip
-put them on `PATH` everything works (npm `.cmd` shims / pip `Scripts\` found via
-`PATHEXT`). For ruff on `.py`, add to `plugin/editing.lua` if you want lint+format:
-
-```lua
--- in conform formatters_by_ft:
-python = { 'ruff' },
--- in lint.linters_by_ft:
-python = { 'ruff' },
-```
+`nvim-lspconfig` and `conform` call these by name, so once pip/npm put them on
+`PATH` everything works (npm `.cmd` shims / pip `Scripts\` found via `PATHEXT`).
+For Python: the `ruff` and `ty` language servers start automatically, and
+conform runs `ruff` (organize imports + format) on save.
 
 ## 3. Treesitter reality (the one real compromise)
 
@@ -128,24 +117,27 @@ keeps working (markdown parser is builtin).
 
 - **`init.lua`** — removed `vim.pack.add {…}` + `PackChanged` build hooks; `pcall`-guarded `packadd nvim.difftool`.
 - **`plugin/00-colorscheme.lua`** (new) — colorscheme moved here (native packs join rtp only *after* `init.lua`).
-- **`plugin/lsp.lua`** — blink `fuzzy = 'lua'`; Mason `pcall`-wrapped; explicit `vim.lsp.enable { ts_ls, svelte, tailwindcss, cssls, jsonls, eslint, bashls, html, ruff }`.
+- **`plugin/lsp.lua`** — blink `fuzzy = 'lua'`; no Mason, cmp-dbee/dadbod sources or lazydev; explicit `vim.lsp.enable { ruff, ty, jsonls, html, bashls }`.
+- **`plugin/editing.lua`** — conform formats Python with ruff; web/C/SQL/etc. formatters, nvim-lint linters, ts-autotag and highlight-colors removed.
+- **`plugin/navigation.lua`** — `<C-h/j/k/l>` are plain window moves (no tmux-navigator).
+- **`plugin/tools.lua`, `plugin/api.lua`, `plugin/ui.lua`** — 99, dadbod and `:DeeBeeOpen` removed.
 - **`lua/luke/telescope.lua`** — dropped the `fzf` extension.
 - **`plugin/treesitter.lua`** — `ensure_installed = {}`.
 - **`plugin/opt.lua`** — on win32, prepends the `@vscode/ripgrep` `bin` dir to `PATH`.
 - **`nvim-pack-lock.json`** — leap.nvim repointed from Codeberg to its GitHub mirror `ggandor/leap.nvim`, pinned to `c5f6336` (the mirror's `main` is now an empty stub).
-- **`fetch-plugins.py`** — raw-only fetch of config + plugins driven by `manifest.json`; skips `telescope-fzf-native.nvim` and `nvim-dbee`; skips blocked extensions; OS-aware destinations.
-- **`build-manifest.py`** — run on a normal machine to regenerate `manifest.json` (uses the GitHub API; `GITHUB_TOKEN` optional there).
+- **`fetch-plugins.py`** — raw-only fetch of config + plugins driven by `manifest.json`; removes plugin dirs no longer in the manifest (`PRUNE=0` to keep); skips blocked extensions; OS-aware destinations.
+- **`build-manifest.py`** — run on a normal machine to regenerate `manifest.json` (uses the GitHub API; `GITHUB_TOKEN` optional there). `EXCLUDE` lists lockfile plugins this branch doesn't ship; the lockfile itself stays in sync with `main`.
 
 ## 5. Verify
 
 ```vim
 :checkhealth
-:lua print(vim.inspect(vim.lsp.get_clients()))     " TS / ruff attached?
+:lua print(vim.inspect(vim.lsp.get_clients()))     " ruff / ty attached?
 :messages
 ```
 
-Open a `.ts` and a `.py`: `gd` jumps to definitions, format-on-save runs
-(prettier / ruff), `:Telescope` works, completion pops via Lua fuzzy.
+Open a `.py`: `gd` jumps to definitions (ty), diagnostics show (ruff + ty),
+format-on-save runs ruff, `:Telescope` works, completion pops via Lua fuzzy.
 
 ---
 

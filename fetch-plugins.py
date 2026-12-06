@@ -32,6 +32,7 @@ Optional env vars:
   CONFIG_DEST     override the config destination dir
   PLUGINS_DEST    override the plugins destination dir
   FETCH_CONFIG / FETCH_PLUGINS   set to 0 to skip a phase
+  PRUNE           set to 0 to keep plugin dirs no longer in the manifest
   HTTPS_PROXY     honored by urllib if you're behind a proxy
 
 Destinations (auto-detected = Neovim stdpath):
@@ -44,6 +45,7 @@ Destinations (auto-detected = Neovim stdpath):
 import concurrent.futures as cf
 import json
 import os
+import shutil
 import sys
 import time
 import urllib.error
@@ -56,7 +58,8 @@ CONFIG_REF = os.environ.get("CONFIG_REF", "offline-windows")
 RAW_WORKERS = 8
 UA = "fetch-plugins/1.0 (+neovim offline setup)"
 
-# Plugins we deliberately do NOT install in restricted environments.
+# Plugins we deliberately do NOT install. The manifest already excludes these
+# (see EXCLUDE in build-manifest.py); this is a safety net for old manifests.
 SKIP = {
     "telescope-fzf-native.nvim",  # needs `make` + a C compiler
     "nvim-dbee",                  # needs the native `dbee` binary
@@ -200,9 +203,24 @@ def fetch_config(manifest):
     run_jobs(jobs, "config")
 
 
+def prune_plugins(start, wanted):
+    """Remove plugin dirs this script installed earlier that the manifest no
+    longer lists (otherwise e.g. a dropped plugin keeps loading at startup).
+    Only touches direct children of our own pack/manual/start dir."""
+    if not start.is_dir():
+        return
+    for d in sorted(p for p in start.iterdir() if p.is_dir()):
+        if d.name not in wanted:
+            shutil.rmtree(d)
+            print(f"  x {d.name}: removed (no longer in manifest)")
+
+
 def fetch_plugins(manifest):
     dest = plugins_dest()
     print(f"\n== Plugins -> {dest / 'start'} ==")
+    wanted = set(manifest.get("plugins", {})) - SKIP
+    if os.environ.get("PRUNE", "1") not in ("0", "false", ""):
+        prune_plugins(dest / "start", wanted)
     for name in sorted(manifest.get("plugins", {})):
         if name in SKIP:
             print(f"  - {name}: skipped")
