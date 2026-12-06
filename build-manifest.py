@@ -115,7 +115,8 @@ GITHUB_OVERRIDES = {
 
 # Sanity check: a usable plugin has at least one file in a runtime dir.
 RUNTIME_DIRS = ("lua", "plugin", "autoload", "ftplugin", "syntax",
-                "colors", "after", "queries", "snippets")
+                "colors", "after", "queries", "snippets",
+                "library")  # library/: type-def plugins like luvit-meta
 
 
 def has_runtime(files):
