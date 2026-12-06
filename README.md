@@ -17,7 +17,7 @@ build steps / binary downloads) is impossible.
 | `git clone` from github.com | ❌ Blocked | Browsing github.com in a browser works; cloning doesn't. |
 | `raw.githubusercontent.com` | ✅ Allowed | All plugin/config files are pulled from here. |
 | `api.github.com` | ✅ Allowed | Not required — fetch uses the pre-built `manifest.json` (avoids the 60 req/hr unauthenticated limit). |
-| codeberg.org and other forges | ❌ Assume blocked | Plugins hosted elsewhere must be repointed to a GitHub mirror (e.g. leap.nvim → `ggandor/leap.nvim`). |
+| codeberg.org and other forges | ❌ Assume blocked | Plugins hosted elsewhere must be repointed to a GitHub mirror **at a pinned rev** (e.g. leap.nvim → `ggandor/leap.nvim@c5f6336`; that mirror's `main` was later emptied). |
 | Binary downloads (`.exe`, `.zip`, `.dll`, archives, …) | ❌ Blocked | Detected by content, so renaming doesn't help. |
 | Plain-text files | ✅ Allowed | — |
 | "Script" extensions (`.py`, `.sh`, `.js`, `.c`, …) | ❌ Blocked by **extension** | The same text content with a `.txt` extension passes. `fetch-plugins.py` skips these (they aren't Neovim runtime files). |
@@ -46,5 +46,6 @@ build steps / binary downloads) is impossible.
   (one script: `fetch-plugins.py`).
 - **Maintain (on a normal machine):** after changing config or
   `nvim-pack-lock.json`, commit, run `build-manifest.py` to regenerate
-  `manifest.json`, commit that, and push. The VDI pulls from the **GitHub
+  `manifest.json` (it exits non-zero if any plugin ends up with no runtime
+  files), commit that, and push. The VDI pulls from the **GitHub
   mirror** of this repo, so the push has to reach GitHub.

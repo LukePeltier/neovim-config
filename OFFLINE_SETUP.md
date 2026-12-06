@@ -141,7 +141,7 @@ it passes the binary filter), transfer, decode on the box into
 - **`lua/luke/telescope.lua`** — dropped the `fzf` extension.
 - **`plugin/treesitter.lua`** — `ensure_installed = {}`.
 - **`plugin/opt.lua`** — on win32, prepends the `@vscode/ripgrep` `bin` dir to `PATH`.
-- **`nvim-pack-lock.json`** — leap.nvim repointed from Codeberg to its GitHub mirror `ggandor/leap.nvim`.
+- **`nvim-pack-lock.json`** — leap.nvim repointed from Codeberg to its GitHub mirror `ggandor/leap.nvim`, pinned to `c5f6336` (the mirror's `main` is now an empty stub).
 - **`fetch-plugins.py`** — raw-only fetch of config + plugins driven by `manifest.json`; skips `telescope-fzf-native.nvim` and `nvim-dbee`; skips blocked extensions; OS-aware destinations.
 - **`build-manifest.py`** — run on a normal machine to regenerate `manifest.json` (uses the GitHub API; `GITHUB_TOKEN` optional there).
 

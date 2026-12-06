@@ -104,15 +104,22 @@ def resolve_branch(owner, repo, branch):
 
 # Plugins whose lock source lives on a forge the box can't reach; force them to
 # a GitHub mirror so the box can fetch via raw.githubusercontent.com. Value is
-# an "owner/repo" on GitHub; we pin its default-branch HEAD.
+# ("owner/repo", rev). Always pin an explicit rev: mirrors of moved projects can
+# be emptied at any time, so tracking their default branch is unsafe.
 GITHUB_OVERRIDES = {
-    "leap.nvim": "ggandor/leap.nvim",  # primary src is codeberg.org/andyg/leap.nvim
+    # Primary src is codeberg.org/andyg/leap.nvim. The GitHub mirror's main was
+    # wiped on 2026-10-05 ("nuke it from orbit", 3 files left); c5f6336 is the
+    # last full tree still reachable on GitHub.
+    "leap.nvim": ("ggandor/leap.nvim", "c5f6336003baa7433bf2478d8026ae09e14b74f9"),
 }
 
+# Sanity check: a usable plugin has at least one file in a runtime dir.
+RUNTIME_DIRS = ("lua", "plugin", "autoload", "ftplugin", "syntax",
+                "colors", "after", "queries", "snippets")
 
-def resolve_default(owner, repo):
-    d = json.loads(get(f"https://api.github.com/repos/{owner}/{repo}"))
-    return resolve_branch(owner, repo, d["default_branch"])
+
+def has_runtime(files):
+    return any(f.split("/", 1)[0] in RUNTIME_DIRS for f in files if "/" in f)
 
 
 def main():
@@ -131,13 +138,14 @@ def main():
 
     # plugins
     total = 0
+    suspicious = []
     for name in sorted(lock):
         spec = lock[name]
         if name in GITHUB_OVERRIDES:
-            gh = GITHUB_OVERRIDES[name]
+            gh, rev = GITHUB_OVERRIDES[name]
             owner, repo = gh.split("/")
             host = "github.com"
-            src, rev = f"https://github.com/{gh}", resolve_default(owner, repo)
+            src = f"https://github.com/{gh}"
         else:
             host, owner, repo = parse_src(spec["src"])
             src, rev = spec["src"], spec["rev"]
@@ -152,11 +160,17 @@ def main():
         manifest["plugins"][name] = {"src": src, "rev": rev, "files": files}
         total += len(files)
         print(f"  {name}: {len(files)} files")
+        if not has_runtime(files):
+            suspicious.append(f"{name} ({len(files)} files)")
 
     json.dump(manifest, open("manifest.json", "w"), indent=None, separators=(",", ":"))
     size = os.path.getsize("manifest.json")
     print(f"\nplugins: {len(lock)} | total plugin files: {total} | "
           f"manifest.json: {size} bytes ({size/1024:.0f} KB)")
+    if suspicious:
+        print("\nWARNING: plugins with no runtime files (check before committing):\n  "
+              + "\n  ".join(suspicious), file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
